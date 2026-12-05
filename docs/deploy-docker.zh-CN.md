@@ -89,7 +89,7 @@ Compose 会创建一个命名卷。所有需要在容器替换后保留的数据
 | `EDGE_EVER_SESSION_TTL_DAYS`           | `400`    | 登录会话有效期                            |
 | `EDGE_EVER_IDLE_TIMEOUT_SECONDS`       | `120`    | Bun 流式响应空闲超时，可设为 10 到 255 秒 |
 | `EDGE_EVER_CREDENTIALS_ENCRYPTION_KEY` | 写入 `/data` | 可选的独立 AI 凭据加密密钥。未设置时，Docker 会把认证 Secret 或自动生成的密钥写入 `/data/edgeever-secrets.json`。 |
-| `EDGE_EVER_COMMUNITY_REGISTRY_URL` | 不设置 | 可选。签名社区插件目录的 HTTPS 地址。不设置时，市场只显示内置官方插件。 |
+| `EDGE_EVER_COMMUNITY_REGISTRY_URL` | `https://plugins.edgeever.org/community-registry.json` | 签名社区插件目录的 HTTPS 地址。设为 `off` 或 `disabled` 可关闭社区目录、仅显示内置官方插件。 |
 
 Secret 可在受支持的变量名后追加 `_FILE`，并指向 Docker secret，例如
 `EDGE_EVER_AUTH_PASSWORD_FILE=/run/secrets/auth_password`。密码/hash 和 S3
@@ -156,6 +156,12 @@ docker compose ps
 容器会在接收流量前应用与 D1 共用的 `migrations/*.sql`。升级前必须先备份。
 回退应用镜像不会逆向撤销数据库 migration；需要回退数据时，应恢复升级前的
 卷备份。
+
+**受限笔记本 Token 与回滚。**旧版本会忽略 `notebook_access_json` /
+`notebook_default_access` 列，因此回滚到按笔记本授权功能之前的版本，会把每个
+受限 Token 静默放宽回整个工作区的完全访问。此类回滚前，请先列出受限 Token
+（`notebook_access_json IS NOT NULL`）并吊销，待再次升级后重新签发等效 Token。
+无限制 Token 不受影响。这些限制列是新增列，对旧版本无害。
 
 镜像默认命令是 `bun scripts/self-hosted-server.js`，同时保留
 `scripts/self-hosted-server.mjs` 作为别名，因为 NAS/GUI 面板常会沿用 v1.62

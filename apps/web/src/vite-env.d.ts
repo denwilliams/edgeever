@@ -136,9 +136,25 @@ interface EdgeEverDesktopBridge {
   appendStagedResource(id: string, bytes: ArrayBuffer): Promise<{ receivedBytes: number }>;
   completeStagedResource(id: string): Promise<{ id: string }>;
   abortStagedResource(id: string): Promise<void>;
-  listStagedResources(): Promise<Array<{ id: string; memoId: string; name: string; type: string; size: number }>>;
+  listStagedResources(): Promise<Array<{
+    id: string;
+    memoId: string;
+    name: string;
+    type: string;
+    size: number;
+    uploadSession?: {
+      uploadId: string;
+      resourceId: string;
+      uploadedBytes: number;
+      byteSize: number;
+    } | null;
+  }>>;
   listStagedResourceAliases?(memoId?: string): Promise<Array<{ id: string; memoId: string; resourceId: string }>>;
   recordStagedResourceAlias?(id: string, uploadedUrl: string): Promise<{ id: string; resourceId: string }>;
+  recordStagedResourceUploadSession?(
+    id: string,
+    uploadSession: { uploadId: string; resourceId: string; uploadedBytes: number; byteSize: number } | null,
+  ): Promise<{ id: string; uploadSession: { uploadId: string; resourceId: string; uploadedBytes: number; byteSize: number } | null }>;
   remapStagedResourceMemoIds?(mappings: Array<[string, string]>): Promise<{ updated: number }>;
   readStagedResource(id: string): Promise<{ name: string; type: string; bytes: Uint8Array }>;
   readStagedResourcePart(id: string, start: number, length: number): Promise<ArrayBuffer>;
@@ -166,10 +182,13 @@ interface EdgeEverDesktopBridge {
     scheduledFor: string;
   }) => void | Promise<void>): () => void;
   onImportMarkdown(callback: (payload: { name: string; content: string }) => void): () => void;
-  onImportScreenshot?(callback: (payload: { captureId?: string; name: string; type: string; title?: string; bytes: Uint8Array }) => void): () => void;
+  onImportScreenshot?(callback: (payload: import("@/lib/desktop-screenshot-import").DesktopScreenshotPayload) => void): () => void;
   readWeChatImportMedia?(importId: string, mediaId: string): Promise<{ filename: string; mimeType: string; bytes: Uint8Array }>;
   finishWeChatImport?(importId: string, success: boolean): Promise<void>;
   retryWeChatImport?(importId: string): Promise<boolean>;
+  wechatShareExtensionStatus?(): Promise<"enabled" | "check-settings" | "unavailable">;
+  claimWeChatShareSetup?(): Promise<boolean>;
+  openWeChatShareSettings?(): Promise<boolean>;
   listAcpAdapters?(): Promise<Array<{
     id: "codex" | "claudeCode" | "antigravity" | "openClaw" | "hermesAgent" | "grokBuild" | "deepseekHarness" | "piAgent" | "workbuddyCn" | "workbuddyIntl" | "codebuddy";
     label: string;
@@ -179,9 +198,13 @@ interface EdgeEverDesktopBridge {
     version?: string;
     managed?: boolean;
     updateError?: string;
+    customPath?: string;
+    antigravityMode?: "standalone" | "cli";
     authMethods?: Array<{ id: string; name: string }>;
   }>>;
+  setAcpAdapterMode?(mode: "standalone" | "cli"): Promise<boolean>;
   chooseAcpAdapterPath?(): Promise<string | null>;
+  clearAcpAdapterPath?(): Promise<boolean>;
   probeAcpAdapter?(input: { id: "codex" | "claudeCode" | "antigravity" | "openClaw" | "hermesAgent" | "grokBuild" | "deepseekHarness" | "piAgent" | "workbuddyCn" | "workbuddyIntl" | "codebuddy"; path?: string }): Promise<{
     id: "codex" | "claudeCode" | "antigravity" | "openClaw" | "hermesAgent" | "grokBuild" | "deepseekHarness" | "piAgent" | "workbuddyCn" | "workbuddyIntl" | "codebuddy";
     label: string;
@@ -234,18 +257,7 @@ interface EdgeEverDesktopBridge {
     | { requestId: string; type: "done" }
     | { requestId: string; type: "error"; message: string }
   ) => void): () => void;
-  onImportWeChatChat?(callback: (payload: {
-    ok: boolean;
-    kind?: "file";
-    reason?: string;
-    importId?: string;
-    title?: string;
-    filename?: string;
-    mimeType?: string;
-    byteSize?: number;
-    markdown?: string;
-    media?: Array<{ id: string; filename: string; mimeType: string; byteSize: number }>;
-  }) => void): () => void;
+  onImportWeChatChat?(callback: (payload: import("@/lib/desktop-share-import").DesktopSharePayload) => void): () => void;
 }
 
 interface DesktopUpdateNetworkDiagnostic {

@@ -67,6 +67,32 @@ export const de = {
     "checkbox": "Kontrollkästchen",
     "date": "Datum"
   },
+  "whiteboard": {
+    "name": "Whiteboard",
+    "menuLabel": "Whiteboard (Excalidraw)",
+    "title": "Whiteboard-Titel",
+    "back": "Zurück zu Notizen",
+    "save": "Speichern",
+    "saving": "Wird gespeichert…",
+    "saved": "Gespeichert",
+    "unsaved": "Ungespeichert",
+    "readOnly": "Schreibgeschützt",
+    "loading": "Whiteboard wird geladen…",
+    "offline": "Verbinde dich wieder, um Whiteboard-Dateien zu speichern. Deine aktuelle Zeichenfläche bleibt erhalten.",
+    "conflict": "Dieses Whiteboard wurde anderswo aktualisiert. Vor dem Speichern neu laden.",
+    "reload": "Neu laden",
+    "error": "Whiteboard-Aktion fehlgeschlagen. Bitte erneut versuchen.",
+    "loadError": "Whiteboard-Szene konnte nicht geladen werden.",
+    "exportPng": "PNG exportieren",
+    "exportSvg": "SVG exportieren",
+    "exportFile": ".excalidraw exportieren",
+    "importFile": ".excalidraw importieren",
+    "copyImage": "Bild kopieren",
+    "copied": "Bild in die Zwischenablage kopiert",
+    "copyFailed": "Bild konnte nicht kopiert werden. Nutze PNG exportieren.",
+    "emptyCanvas": "Die Zeichenfläche ist leer. Zeichne zuerst etwas.",
+    "downloadSource": "Originalquelle herunterladen"
+  },
   "poster": {
     "design": {
       "downloadSource": "Originalquelle herunterladen",
@@ -750,6 +776,10 @@ export const de = {
     "refresh": "Aktualisieren",
     "refreshTooltip": "Diese Tabelle neu laden",
     "refreshError": "Tabelle konnte nicht neu geladen werden",
+    "openUrl": "Link öffnen {{url}}",
+    "openUrlTooltip": "Link öffnen",
+    "editUrl": "URL in {{name}} bearbeiten",
+    "editUrlTooltip": "URL bearbeiten",
     "form": {
       "title": "Formularerfassung",
       "description": "Teile einen Formularlink, den andere ausfüllen können. Einsendungen werden als neue Tabellenzeilen hinzugefügt. Teilnehmende können bestehende Zeilen nicht einsehen.",
@@ -1125,7 +1155,10 @@ export const de = {
       "discardingConflicts": "Cloud-Versionen werden verwendet",
       "retry": "{{count}} Synchronisierungselemente erfordern Aufmerksamkeit",
       "pending": "{{count}} ausstehend",
-      "synced": "Synchronisiert"
+      "synced": "Synchronisiert",
+      "uploadingProgress": "Wird hochgeladen {{uploaded}} / {{total}} ({{percent}}%)",
+      "confirmingUpload": "Upload wird bestätigt…",
+      "uploadConfirmed": "Upload bestätigt: {{filename}}"
     },
     "syncDetails": {
       "title": "Synchronisierungsdetails",
@@ -1148,10 +1181,11 @@ export const de = {
       "discardDescription": "Inhalte dieses Synchronisierungselements, die noch nicht hochgeladen wurden, werden dauerhaft gelöscht. Andere Notizen und Cloud-Daten sind nicht betroffen.",
       "reportIssue": "Problem melden",
       "reportTitlePrefix": "[Sync] Desktop-Synchronisierung erfordert Aufmerksamkeit",
-      "reportContentHeading": "Was ist passiert",
-      "reportContentPrompt": "Beschreibe, was passiert ist, was du erwartet hast, und alle Schritte, die helfen könnten, das Synchronisierungsproblem zu reproduzieren.",
-      "reportDiagnosticsHeading": "Automatisch erfasste Synchronisierungsdiagnose",
-      "reportDiagnosticsNotice": "EdgeEver hat diese Diagnose lokal erstellt und bereinigt. Bitte vor dem Absenden überprüfen.",
+      "stagedResumableTitle": "Fortsetzbare Anhangs-Uploads",
+      "stagedResumableProgress": "{{uploaded}} / {{total}} ({{percent}}%) hochgeladen, wird beim nächsten Sync fortgesetzt",
+      "stagedPendingUpload": "Wartet auf Upload ({{total}})",
+      "reportPasteField": "Der Bericht ist zu lang zum automatischen Ausfüllen. Kopiere den folgenden Text in das Feld „{{field}}“ auf GitHub.",
+      "reportCopyField": "Inhalt für „{{field}}“ kopieren",
       "operations": {
         "memo_create": "Notiz erstellen",
         "memo_update": "Notiz aktualisieren",
@@ -1175,6 +1209,10 @@ export const de = {
     }
   },
   "notebookTree": {
+    "copyId": "Notizbuch-ID kopieren",
+    "copyIdAfterSync": "Zum Kopieren der Notizbuch-ID synchronisieren",
+    "idCopied": "Notizbuch-ID kopiert: {{id}}",
+    "idCopyFailed": "Notizbuch-ID konnte nicht kopiert werden.",
     "dragNotebook": "Notizbuch „{{name}}“ verschieben",
     "expandCollapse": "Ausklappen/Einklappen",
     "collapse": "{{name}} einklappen",
@@ -1442,6 +1480,7 @@ export const de = {
       "edit": "Farben bearbeiten",
       "import": "Importieren",
       "export": "Exportieren",
+      "exportManifest": "Design-Paket exportieren",
       "reset": "Standard wiederherstellen",
       "name": "Designname",
       "background": "Hintergrund",
@@ -1558,6 +1597,10 @@ export const de = {
       "version": "Version",
       "source": "Quelle",
       "installedAt": "Installiert",
+      "downloads": "Downloads",
+      "updatedAt": "Aktualisiert",
+      "author": "Autor",
+      "category": "Kategorie",
       "networkHosts": "Deklarierte Websites (Legacy-Metadaten)"
     },
     "updates": {
@@ -1579,6 +1622,7 @@ export const de = {
     "panel": "Plugin-Panel",
     "panelDescription": "Diese Oberfläche wird von einem aktivierten, vertrauenswürdigen Plugin bereitgestellt.",
     "sources": {
+      "official": "Offiziell",
       "verified": "Verifiziert",
       "community": "Community",
       "github": "GitHub-Sideload",
@@ -1602,8 +1646,25 @@ export const de = {
       "submissionRepository": "URL des einzureichenden GitHub-Repositorys",
       "precheck": "Vorabprüfung",
       "precheckRunning": "Vorabprüfung läuft…",
-      "precheckPassed": "Vorabprüfung bestanden. Fügen Sie plugins/{{id}}.json im Community-Repository hinzu, unter Verwendung derselben Repository-URL und Plugin-ID.",
-      "openSubmission": "Einreichungsanleitung öffnen"
+      "precheckPassedReady": "Vorabprüfung bestanden. Der Entwurf für plugins/{{id}}.json wurde automatisch ausgefüllt und kann als Pull Request eingereicht werden.",
+      "precheckPassed": "Vorabprüfung bestanden. Ergänzen Sie {{fields}} in plugins/{{id}}.json und öffnen Sie einen Pull Request.",
+      "openSubmission": "Pull Request auf GitHub erstellen",
+      "searchPlaceholder": "Plugins durchsuchen…",
+      "installedOnly": "Nur installierte",
+      "count": "{{count}} Plugins angezeigt",
+      "noMatches": "Keine passenden Plugins gefunden.",
+      "installed": "Installiert",
+      "official": "Offiziell",
+      "installFromUrl": "Über URL installieren",
+      "downloadsCount": "{{count}} Downloads",
+      "updatedRelative": "Aktualisiert {{time}}",
+      "updatedJustNow": "Gerade aktualisiert",
+      "sortLabel": "Plugins sortieren",
+      "sort": {
+        "default": "Standard",
+        "downloads": "Meiste Downloads",
+        "updated": "Zuletzt aktualisiert"
+      }
     },
     "toolbar": {
       "open": "Plugins",
@@ -2153,10 +2214,23 @@ export const de = {
       "grokBuild": "Grok Build",
       "deepseekHarness": "DeepSeek Harness",
       "piAgent": "pi agent",
+      "antigravityModeLabel": "Verbindungsmodus",
+      "antigravityModeStandalone": "Eigenständiger ACP-Connector",
+      "antigravityModeCli": "agy-CLI",
+      "antigravityModeChangeFailed": "Antigravity-Verbindungsmodus konnte nicht gewechselt werden. Bitte versuchen Sie es erneut.",
       "pathLabel": "Ausführbare Antigravity-Datei",
       "pathPlaceholder": "/absoluter/pfad/zu/antigravity-acp",
+      "antigravityCliPathPlaceholder": "/absoluter/pfad/zu/agy",
       "choosePath": "Programm auswählen",
-      "pathHint": "Wählen Sie eine vorhandene ausführbare Antigravity-ACP-Datei oder installieren Sie den Connector automatisch.",
+      "choosingPath": "Auswählen...",
+      "choosePathFailed": "Ausgewählte ausführbare Datei konnte nicht gespeichert werden. Prüfen Sie die Berechtigungen und versuchen Sie es erneut.",
+      "clearPath": "Löschen",
+      "clearingPath": "Wird gelöscht...",
+      "clearPathFailed": "Benutzerdefinierter Pfad konnte nicht gelöscht werden. Bitte versuchen Sie es erneut.",
+      "pathHint": "Verwendet zuerst eine benutzerdefinierte eigenständige Antigravity-ACP-Datei; andernfalls wird der verwaltete Connector automatisch installiert und aktualisiert.",
+      "antigravityCliPathHint": "Verwendet zuerst eine benutzerdefinierte agy-Datei; andernfalls wird die lokale agy-CLI automatisch erkannt.",
+      "antigravityCliNotFound": "agy-CLI nicht gefunden",
+      "antigravityCliMissingHint": "Installieren Sie die Antigravity-CLI (agy) und stellen Sie sicher, dass agy acp funktioniert, oder wählen Sie einen eigenen agy-Pfad.",
       "install": "Connector installieren",
       "installHint": "Wenn ein lokaler Agent erkannt wird, wird sein Connector aus der offiziellen Quelle heruntergeladen. Dies kann 100 MiB überschreiten; Aktualisierungen werden automatisch geprüft.",
       "claudeCodeNotFound": "Claude Code ACP-Connector nicht gefunden",
@@ -2352,7 +2426,7 @@ export const de = {
     "desktopUpdateDownloading": "Update wird heruntergeladen …",
     "desktopUpdateReady": "Update heruntergeladen",
     "desktopUpdateDownload": "Update herunterladen",
-    "desktopUpdateRestart": "Neu starten zum Aktualisieren",
+    "desktopUpdateRestart": "App aktualisieren und neu starten",
     "desktopUpdateInstalling": "Neustart zur Installation des Updates …",
     "desktopUpdateDiagnosticDetails": "Diagnosedetails",
     "desktopUpdateDiagnosticCopied": "Diagnosedaten kopiert",
@@ -2684,12 +2758,14 @@ export const de = {
   },
   "options": {
     "memoDensity": {
-      "preview": "Vorschauliste",
+      "preview": "Vorschaukarten",
       "compact": "Kompaktliste"
     },
     "memoSort": {
       "updatedDesc": "Kürzlich aktualisiert",
+      "updatedAsc": "Älteste Aktualisierung",
       "createdDesc": "Erstellungszeit",
+      "createdAsc": "Älteste zuerst",
       "titleAsc": "Titel A–Z",
       "titleDesc": "Titel Z–A"
     },
@@ -2747,8 +2823,10 @@ export const de = {
     "listOptions": "Listenoptionen",
     "filterTitle": "Filter: {{label}}",
     "sortTitle": "Sortierung: {{label}}",
-    "previewList": "Vorschauliste",
+    "viewTitle": "Ansicht: {{label}}",
+    "previewList": "Vorschaukarten",
     "compactList": "Kompaktliste",
+    "showDescription": "Beschreibung anzeigen",
     "emptyTrashTitle": "Papierkorb leeren. Dies kann nicht rückgängig gemacht werden",
     "emptyTrash": "Leeren",
     "more": "Mehr",
@@ -2791,6 +2869,7 @@ export const de = {
     "importScreenshotFailed": "Der Screenshot konnte nicht als Notiz gespeichert werden. Verbindung prüfen und erneut versuchen.",
     "importWeChatFailedTitle": "WeChat-Chat konnte nicht gespeichert werden",
     "importWeChatUnrecognized": "Dieses Archiv ist kein WeChat-Chat-Export.",
+    "importWeChatUnsupportedMessages": "WeChat hat nur Platzhalter für nicht unterstützte Nachrichten exportiert. Wenn du eine Fotosammlung geteilt hast, öffne sie in WeChat, speichere die Fotos und füge sie zu EdgeEver hinzu.",
     "importWeChatFailed": "Der Chat konnte nicht als Notiz gespeichert werden. Versuchen Sie es erneut.",
     "importWeChatInProgress": "WeChat-Chat wird importiert…",
     "importWeChatRetryHint": "Der Chat-Export befindet sich noch in „Downloads“. Versuchen Sie erneut, ihn zu importieren.",
@@ -3058,7 +3137,10 @@ export const de = {
       "imageCompressing": "Bild wird komprimiert",
       "imagePreparing": "Bild wird verarbeitet",
       "waitingToUpload": "Wartet auf Upload",
-      "fileUploading": "Datei wird hochgeladen"
+      "fileUploading": "Datei wird hochgeladen",
+      "uploadingProgress": "Wird hochgeladen {{percent}}% ({{uploaded}} / {{total}})",
+      "confirmingUpload": "Wird auf Server bestätigt…",
+      "uploadConfirmed": "Upload bestätigt"
     },
     "notebookFallback": "Notizbuch",
     "saveAndBack": "Speichern und zurück zur Liste",
@@ -3341,7 +3423,8 @@ export const de = {
     "indexingHint": "Nur ohne Passwort verfügbar. Öffentliche Inhalte können in Suchergebnissen erscheinen.",
     "sort": "Kapitelsortierung",
     "existingOrder": "Bestehende Reihenfolge",
-    "titleOrder": "Titel / Nummer",
+    "titleAscending": "Titel (A–Z)",
+    "titleDescending": "Titel (Z–A)",
     "save": "Einstellungen speichern",
     "saved": "Einstellungen gespeichert",
     "chooseNotes": "Notizen suchen, um eine Startseite auszuwählen oder sie von dieser Website auszuschließen",
@@ -3683,9 +3766,8 @@ export const de = {
     "emptyTrashFailedTitle": "Papierkorb konnte nicht geleert werden",
     "emptyTrashFailedDescription": "Ihre Notizen wurden im Papierkorb wiederhergestellt. Bitte versuchen Sie es erneut.",
     "deleteNotebookTitle": "Notizbuch „{{name}}“ löschen",
-    "deleteNotebookDescription": "Leere Unter-Notizbücher werden mitgelöscht. Verschieben oder löschen Sie zuerst alle darin enthaltenen Notizen. Es kann von hier aus nicht wiederhergestellt werden.",
+    "deleteNotebookDescription": "Dieses Notizbuch und seine Unternotizbücher werden gelöscht. Die enthaltenen Notizen landen im Papierkorb.",
     "deleteNotebookFailedTitle": "Dieses Notizbuch konnte nicht gelöscht werden",
-    "deleteNotebookNotEmpty": "Dieses Notizbuch oder eines seiner Unter-Notizbücher enthält noch Notizen. Verschieben oder löschen Sie diese Notizen und versuchen Sie es erneut.",
     "deleteNotebookFailed": "Das Notizbuch ist immer noch vorhanden. Bitte versuchen Sie es erneut.",
     "ok": "OK",
     "resizeNotebookSidebar": "Notizbuchbereichgröße anpassen",
@@ -3912,6 +3994,11 @@ export const de = {
       "legacy-custom": {
         "label": "Benutzerdefinierter Alt-Zugriff"
       }
+,
+      "custom": {
+        "label": "Benutzerdefinierter Zugriff",
+        "description": "Vollzugriff global, beschränkt auf die unten ausgewählten Notizbücher mit individuellen Lese-/Schreibberechtigungen pro Notizbuch."
+      }
     },
     "loadingTokens": "Tokens werden geladen...",
     "emptyTokens": "Keine API-Tokens",
@@ -3922,6 +4009,51 @@ export const de = {
     "legacyTokenCannotCopy": "Altes Token kann nicht kopiert werden",
     "legacyConfigCannotCopy": "MCP-Konfiguration kann für alte Tokens nicht kopiert werden",
     "deleteToken": "Token löschen",
+    "editToken": "Token bearbeiten",
+    "editTokenTitle": "Token „{{name}}“ bearbeiten",
+    "notebookAccessTitle": "Notizbuchzugriff",
+    "notebookAccessAll": "Alle Notizbücher",
+    "notebookAccessSelected": "Ausgewählte Notizbücher",
+    "notebookAccessHint": "{{count}} Notizbücher freigegeben (inkl. Unternotizbücher)",
+    "notebookAccessEmpty": "Noch keine Notizbücher in diesem Arbeitsbereich.",
+    "notebookAccessAllDescription": "Dieser Token kann auf alle Notizbücher im Arbeitsbereich zugreifen.",
+    "notebookAccessSummary": "Notizbücher: {{notebooks}}",
+    "notebookRead": "Lesen",
+    "notebookWrite": "Schreiben",
+    "notebookBulkSelect": "Alle auswählen",
+    "notebookBulkSelectDescription": "Alle Notizbücher auf die Whitelist setzen.",
+    "notebookBulkClear": "Leeren",
+    "notebookBulkClearDescription": "Whitelist leeren (kein Zugriff).",
+    "notebookInherited": "geerbt",
+    "notebookAccessLevelTitle": "Whitelist-Zugriff",
+    "notebookAccessLevelDescription": "Ein Level gilt für die gesamte Whitelist; nicht angehakte Notizbücher (auch neue) sind unsichtbar.",
+    "notebookAccessLevelSummary": "Level: {{access}}",
+    "notebookAccessLevel": {
+      "read": {
+        "label": "Nur lesen",
+        "description": "Whitelist-Notizbücher sind nur lesbar."
+      },
+
+      "write": {
+        "label": "Lesen/Schreiben",
+        "description": "Whitelist-Notizbücher sind les- und schreibbar."
+      }
+
+    },
+    "notebookDefaultAccess": {
+      "none": {
+        "label": "Kein Zugriff",
+        "description": "Notizbücher ohne Freigabe (inkl. neuer) sind unsichtbar und nicht bearbeitbar."
+      },
+      "read": {
+        "label": "Nur lesen",
+        "description": "Notizbücher ohne Freigabe (inkl. neuer) sind nur lesbar."
+      },
+      "write": {
+        "label": "Lesen/Schreiben",
+        "description": "Notizbücher ohne Freigabe (inkl. neuer) sind les- und schreibbar."
+      }
+    },
     "description": "Autorisieren Sie Web Clipper, MCP-Dienste und KI-Agenten für den Zugriff auf Ihre Notizen.",
     "namePlaceholder": "Token-Name (z. B. Chrome Clipper oder Claude Desktop)",
     "createToken": "Token erstellen",
@@ -3993,6 +4125,7 @@ export const de = {
     "descriptionPlaceholder": "Beschreiben Sie kurz, wann und wie diese Vorlage verwendet werden soll",
     "noteTitle": "Standardmäßiger Notiztitel",
     "noteTitlePlaceholder": "z. B. [Wöchentlich] Unbenannte Notiz (leer lassen, um Vorlagennamen zu verwenden)",
+    "titleVariablesHint": "Unterstützte Variablen: {{date}}, {{date:YYYY/MM/DD}}, {{time}}, {{weekday}}, {{title}}, {{周次}}",
     "tags": "Voreingestellte Tags",
     "tagsPlaceholder": "z. B. Arbeit, Zusammenfassung (durch Kommas getrennt)",
     "content": "Markdown-Inhalt der Vorlage",
@@ -4265,7 +4398,6 @@ export const de = {
       "unsupported": "Updates nicht verfügbar",
       "unsupportedHint": "Update-Prüfungen sind in installierten Release-Builds verfügbar, nicht in Expo Go oder Entwicklungs-Builds.",
       "updateWithGooglePlay": "Mit Google Play aktualisieren",
-      "whatsNewInVersion": "Neu in EdgeEver {{version}}",
     },
     "workspace": {
       "diagramReadOnly": "Schreibgeschütztes Diagramm",

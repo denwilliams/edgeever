@@ -81,6 +81,7 @@ describe("Docker release contract", () => {
     );
     expect(dockerfile).toContain("RUN bun run build:web && bun scripts/precompress-self-hosted-assets.mjs && bun run build:self-hosted");
     expect(dockerfile).toContain("scripts/prepare-poster-thumbnails.mjs scripts/prepare-poster-thumbnails.d.mts scripts/");
+    expect(dockerfile).toContain("scripts/self-hosted-poster-render-events.mjs");
     expect(dockerfile).toContain("RUN apk add --no-cache chromium nodejs");
     expect(dockerfile).toContain("EDGE_EVER_POSTER_CHROME_EXECUTABLE=/usr/bin/chromium");
     expect(dockerfile).toContain("COPY tests/browser/poster-thumbnail-generator.html tests/browser/poster-thumbnail-generator.ts tests/browser/");
@@ -142,9 +143,7 @@ describe("Docker release contract", () => {
     expect(application).toContain(
       "storage: createCloudflareStorageAdapter(env)",
     );
-    expect(selfHosted).toContain(
-      "fetchEdgeEverApp(request, env, executionContext)",
-    );
+    expect(selfHosted).toMatch(/fetchEdgeEverApp\(request, \{\s*\.\.\.env,[\s\S]+?\}, executionContext\)/);
     expect(selfHosted).toContain(
       'await import("../apps/api/src/s3-compatible-storage-adapter.ts")',
     );
@@ -218,6 +217,24 @@ describe("Docker release contract", () => {
     expect(workflow).toContain('.buildProvenance == {"trigger": $trigger, "method": "github_actions"}');
     expect(workflow).not.toContain("TCR_IMAGE_NAME");
     expect(workflow).not.toContain("TENCENT_TCR_USERNAME");
+    expect(workflow).not.toMatch(/^\s+pull_request:/m);
+
+    const prTestWorkflow = readProjectFile(".github/workflows/docker-test.yml");
+    expect(prTestWorkflow).toMatch(/^\s+pull_request:/m);
+    expect(prTestWorkflow).toContain("permissions:\n  contents: read");
+    expect(prTestWorkflow).toContain("if: github.repository == 'tianma-if/edgeever'");
+    expect(prTestWorkflow).not.toContain(": write");
+    expect(prTestWorkflow).not.toContain("secrets.");
+    expect(prTestWorkflow).not.toContain("ghcr.io");
+
+    const extractContainerTestSteps = (content) => {
+      const stepsStart = content.indexOf("    steps:\n", content.indexOf("  container-test:\n"));
+      const publishStart = content.indexOf("\n  publish:\n", stepsStart);
+      return (publishStart === -1 ? content.slice(stepsStart) : content.slice(stepsStart, publishStart)).trim();
+    };
+    expect(extractContainerTestSteps(prTestWorkflow)).toBe(
+      extractContainerTestSteps(workflow),
+    );
 
     expect(mirrorWorkflow).toContain(
       "name: Build Tencent TCR image through CNB",

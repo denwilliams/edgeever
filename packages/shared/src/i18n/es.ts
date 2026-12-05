@@ -67,6 +67,32 @@ export const es = {
     "checkbox": "Casilla de verificación",
     "date": "Fecha"
   },
+  "whiteboard": {
+    "name": "Pizarra",
+    "menuLabel": "Pizarra (Excalidraw)",
+    "title": "Título de la pizarra",
+    "back": "Volver a las notas",
+    "save": "Guardar",
+    "saving": "Guardando…",
+    "saved": "Guardado",
+    "unsaved": "Sin guardar",
+    "readOnly": "Solo lectura",
+    "loading": "Cargando pizarra…",
+    "offline": "Conéctate para guardar los archivos de la pizarra. Tu lienzo actual se conserva.",
+    "conflict": "Esta pizarra se actualizó en otro lugar. Recárgala antes de guardar.",
+    "reload": "Recargar",
+    "error": "No se pudo completar la acción de la pizarra. Inténtalo de nuevo.",
+    "loadError": "No se pudo cargar la escena de la pizarra.",
+    "exportPng": "Exportar PNG",
+    "exportSvg": "Exportar SVG",
+    "exportFile": "Exportar .excalidraw",
+    "importFile": "Importar .excalidraw",
+    "copyImage": "Copiar imagen",
+    "copied": "Imagen copiada al portapapeles",
+    "copyFailed": "No se pudo copiar la imagen. Usa Exportar PNG.",
+    "emptyCanvas": "El lienzo está vacío. Dibuja algo primero.",
+    "downloadSource": "Descargar fuente original"
+  },
   "poster": {
     "design": {
       "downloadSource": "Descargar archivo de origen original",
@@ -750,6 +776,10 @@ export const es = {
     "refresh": "Actualizar",
     "refreshTooltip": "Recargar esta tabla",
     "refreshError": "No se pudo recargar la tabla",
+    "openUrl": "Abrir enlace {{url}}",
+    "openUrlTooltip": "Abrir enlace",
+    "editUrl": "Editar URL en {{name}}",
+    "editUrlTooltip": "Editar URL",
     "form": {
       "title": "Recopilación por formulario",
       "description": "Comparte un enlace de formulario para que otros lo completen. Las respuestas se añadirán como nuevos registros en la tabla y los encuestados no podrán ver las filas existentes.",
@@ -1125,7 +1155,10 @@ export const es = {
       "discardingConflicts": "Usando versiones en la nube",
       "retry": "{{count}} elementos de sincronización requieren atención",
       "pending": "{{count}} pendientes",
-      "synced": "Sincronizado"
+      "synced": "Sincronizado",
+      "uploadingProgress": "Subiendo {{uploaded}} / {{total}} ({{percent}}%)",
+      "confirmingUpload": "Confirmando subida…",
+      "uploadConfirmed": "Subida confirmada: {{filename}}"
     },
     "syncDetails": {
       "title": "Detalles de sincronización",
@@ -1148,10 +1181,11 @@ export const es = {
       "discardDescription": "El contenido que no se haya subido de este elemento de sincronización se eliminará permanentemente. Las demás notas y los datos en la nube no se verán afectados.",
       "reportIssue": "Informar de un problema",
       "reportTitlePrefix": "[Sincronización] La sincronización de escritorio requiere atención",
-      "reportContentHeading": "Qué ha ocurrido",
-      "reportContentPrompt": "Describe qué ha ocurrido, qué esperabas y cualquier paso que pueda ayudar a reproducir el problema de sincronización.",
-      "reportDiagnosticsHeading": "Diagnósticos de sincronización capturados automáticamente",
-      "reportDiagnosticsNotice": "EdgeEver generó y anonimizó estos diagnósticos localmente. Revísalos antes de enviarlos.",
+      "stagedResumableTitle": "Subidas de adjuntos reanudables",
+      "stagedResumableProgress": "Subido {{uploaded}} / {{total}} ({{percent}}%), se reanudará en la próxima sincronización",
+      "stagedPendingUpload": "Esperando subida ({{total}})",
+      "reportPasteField": "El informe es demasiado largo para rellenar el campo automáticamente. Copia el texto de abajo en el campo «{{field}}» de GitHub.",
+      "reportCopyField": "Copiar el contenido de «{{field}}»",
       "operations": {
         "memo_create": "Crear nota",
         "memo_update": "Actualizar nota",
@@ -1175,6 +1209,10 @@ export const es = {
     }
   },
   "notebookTree": {
+    "copyId": "Copiar ID de la libreta",
+    "copyIdAfterSync": "Sincroniza para copiar el ID de la libreta",
+    "idCopied": "ID de la libreta copiado: {{id}}",
+    "idCopyFailed": "No se pudo copiar el ID de la libreta.",
     "dragNotebook": "Mover libreta “{{name}}”",
     "expandCollapse": "Expandir/contraer",
     "collapse": "Contraer {{name}}",
@@ -1442,6 +1480,7 @@ export const es = {
       "edit": "Editar colores",
       "import": "Importar",
       "export": "Exportar",
+      "exportManifest": "Exportar paquete de tema",
       "reset": "Restaurar valores predeterminados",
       "name": "Nombre del tema",
       "background": "Fondo",
@@ -1558,6 +1597,10 @@ export const es = {
       "version": "Versión",
       "source": "Origen",
       "installedAt": "Instalado",
+      "downloads": "Descargas",
+      "updatedAt": "Actualizado",
+      "author": "Autor",
+      "category": "Categoría",
       "networkHosts": "Sitios web declarados (metadatos heredados)"
     },
     "updates": {
@@ -1579,6 +1622,7 @@ export const es = {
     "panel": "Panel del plugin",
     "panelDescription": "Esta interfaz la proporciona un plugin de confianza activado.",
     "sources": {
+      "official": "Oficial",
       "verified": "Verificado",
       "community": "Comunidad",
       "github": "Carga lateral desde GitHub",
@@ -1602,8 +1646,25 @@ export const es = {
       "submissionRepository": "URL del repositorio de GitHub para enviar",
       "precheck": "Comprobación previa",
       "precheckRunning": "Comprobando…",
-      "precheckPassed": "Comprobación previa superada. Añade plugins/{{id}}.json en el repositorio de la comunidad usando esta misma URL de repositorio y el ID del plugin.",
-      "openSubmission": "Abrir instrucciones de envío"
+      "precheckPassedReady": "Comprobación previa superada. El borrador de plugins/{{id}}.json se completó automáticamente y está listo para abrir un pull request.",
+      "precheckPassed": "Comprobación previa superada. Completa {{fields}} en plugins/{{id}}.json y abre un pull request.",
+      "openSubmission": "Crear pull request en GitHub",
+      "searchPlaceholder": "Buscar complementos…",
+      "installedOnly": "Solo instalados",
+      "count": "Mostrando {{count}} complementos",
+      "noMatches": "No se encontraron complementos.",
+      "installed": "Instalado",
+      "official": "Oficial",
+      "installFromUrl": "Instalar desde URL",
+      "downloadsCount": "{{count}} descargas",
+      "updatedRelative": "Actualizado {{time}}",
+      "updatedJustNow": "Actualizado hace un momento",
+      "sortLabel": "Ordenar plugins",
+      "sort": {
+        "default": "Predeterminado",
+        "downloads": "Más descargados",
+        "updated": "Actualizados recientemente"
+      }
     },
     "toolbar": {
       "open": "Plugins",
@@ -2153,10 +2214,23 @@ export const es = {
       "grokBuild": "Grok Build",
       "deepseekHarness": "DeepSeek Harness",
       "piAgent": "pi agent",
+      "antigravityModeLabel": "Modo de conexión",
+      "antigravityModeStandalone": "Conector ACP independiente",
+      "antigravityModeCli": "CLI de agy",
+      "antigravityModeChangeFailed": "No se pudo cambiar el modo de conexión de Antigravity. Inténtalo de nuevo.",
       "pathLabel": "Ejecutable de Antigravity",
       "pathPlaceholder": "/ruta/absoluta/a/antigravity-acp",
+      "antigravityCliPathPlaceholder": "/ruta/absoluta/a/agy",
       "choosePath": "Elegir ejecutable",
-      "pathHint": "Elige un ejecutable de Antigravity ACP existente o instala el conector automáticamente.",
+      "choosingPath": "Eligiendo...",
+      "choosePathFailed": "No se pudo guardar el ejecutable seleccionado. Comprueba los permisos e inténtalo de nuevo.",
+      "clearPath": "Borrar",
+      "clearingPath": "Borrando...",
+      "clearPathFailed": "No se pudo borrar la ruta personalizada del ejecutable. Inténtalo de nuevo.",
+      "pathHint": "Usa primero un ejecutable independiente personalizado de Antigravity ACP; de lo contrario, instala y actualiza el conector gestionado automáticamente.",
+      "antigravityCliPathHint": "Usa primero un ejecutable agy personalizado; de lo contrario, detecta automáticamente la CLI de agy local.",
+      "antigravityCliNotFound": "CLI de agy no encontrada",
+      "antigravityCliMissingHint": "Instala la CLI de Antigravity (agy) y asegúrate de que agy acp funcione, o elige una ruta personalizada de agy.",
       "install": "Instalar conector",
       "installHint": "Cuando se detecta un agente local, su conector se descarga desde la fuente oficial. Esto puede superar los 100 MiB; las actualizaciones se buscan automáticamente.",
       "claudeCodeNotFound": "Conector Claude Code ACP no encontrado",
@@ -2352,7 +2426,7 @@ export const es = {
     "desktopUpdateDownloading": "Descargando actualización…",
     "desktopUpdateReady": "Actualización descargada",
     "desktopUpdateDownload": "Descargar actualización",
-    "desktopUpdateRestart": "Reiniciar para actualizar",
+    "desktopUpdateRestart": "Actualizar y reiniciar la app",
     "desktopUpdateInstalling": "Reiniciando para instalar la actualización…",
     "desktopUpdateDiagnosticDetails": "Detalles de diagnóstico",
     "desktopUpdateDiagnosticCopied": "Diagnóstico copiado",
@@ -2684,12 +2758,14 @@ export const es = {
   },
   "options": {
     "memoDensity": {
-      "preview": "Lista con vista previa",
+      "preview": "Tarjetas con vista previa",
       "compact": "Lista compacta"
     },
     "memoSort": {
       "updatedDesc": "Actualizadas recientemente",
+      "updatedAsc": "Actualizadas más antiguas",
       "createdDesc": "Fecha de creación",
+      "createdAsc": "Más antiguas primero",
       "titleAsc": "Título A-Z",
       "titleDesc": "Título Z-A"
     },
@@ -2747,8 +2823,10 @@ export const es = {
     "listOptions": "Opciones de lista",
     "filterTitle": "Filtro: {{label}}",
     "sortTitle": "Orden: {{label}}",
-    "previewList": "Lista con vista previa",
+    "viewTitle": "Vista: {{label}}",
+    "previewList": "Tarjetas con vista previa",
     "compactList": "Lista compacta",
+    "showDescription": "Mostrar descripción",
     "emptyTrashTitle": "Vaciar papelera. Esta acción no se puede deshacer",
     "emptyTrash": "Vaciar",
     "more": "Más",
@@ -2791,6 +2869,7 @@ export const es = {
     "importScreenshotFailed": "No se pudo guardar la captura de pantalla como nota. Comprueba la conexión e inténtalo de nuevo.",
     "importWeChatFailedTitle": "No se pudo guardar el chat de WeChat",
     "importWeChatUnrecognized": "Este archivo no es una exportación de chat de WeChat.",
+    "importWeChatUnsupportedMessages": "WeChat solo exportó marcadores de mensajes no compatibles. Si compartiste una colección de fotos, ábrela en WeChat, guarda las fotos y añádelas a EdgeEver.",
     "importWeChatFailed": "No se pudo guardar el chat como nota. Inténtalo de nuevo.",
     "importWeChatInProgress": "Importando el chat de WeChat…",
     "importWeChatRetryHint": "La exportación del chat todavía está en Descargas. Intenta importarla de nuevo.",
@@ -3058,7 +3137,10 @@ export const es = {
       "imageCompressing": "Comprimiendo imagen",
       "imagePreparing": "Procesando imagen",
       "waitingToUpload": "Esperando para subir",
-      "fileUploading": "Subiendo archivo"
+      "fileUploading": "Subiendo archivo",
+      "uploadingProgress": "Subiendo {{percent}}% ({{uploaded}} / {{total}})",
+      "confirmingUpload": "Confirmando en el servidor…",
+      "uploadConfirmed": "Subida confirmada"
     },
     "notebookFallback": "Cuaderno",
     "saveAndBack": "Guardar y volver a la lista",
@@ -3341,7 +3423,8 @@ export const es = {
     "indexingHint": "Solo disponible sin contraseña. El contenido público puede aparecer en los resultados de búsqueda.",
     "sort": "Orden de los capítulos",
     "existingOrder": "Orden existente",
-    "titleOrder": "Título / número",
+    "titleAscending": "Título (A–Z)",
+    "titleDescending": "Título (Z–A)",
     "save": "Guardar ajustes",
     "saved": "Ajustes guardados",
     "chooseNotes": "Busca notas para seleccionar una página de inicio o excluirlas de este sitio",
@@ -3683,9 +3766,8 @@ export const es = {
     "emptyTrashFailedTitle": "No se pudo vaciar la papelera",
     "emptyTrashFailedDescription": "Tus notas se han restaurado en la Papelera. Inténtalo de nuevo.",
     "deleteNotebookTitle": "Eliminar libreta “{{name}}”",
-    "deleteNotebookDescription": "Las libretas secundarias vacías se eliminarán junto con ella. Mueve o elimina primero las notas que contenga. No se puede restaurar desde aquí.",
+    "deleteNotebookDescription": "Se eliminarán esta libreta y todas sus libretas secundarias. Sus notas irán a la papelera.",
     "deleteNotebookFailedTitle": "No se pudo eliminar esta libreta",
-    "deleteNotebookNotEmpty": "Esta libreta o una de sus libretas secundarias todavía contiene notas. Mueve o elimina esas notas y vuelve a intentarlo.",
     "deleteNotebookFailed": "La libreta no se ha eliminado. Inténtalo de nuevo.",
     "ok": "Aceptar",
     "resizeNotebookSidebar": "Cambiar tamaño del panel de libretas",
@@ -3912,6 +3994,11 @@ export const es = {
       "legacy-custom": {
         "label": "Acceso personalizado heredado"
       }
+,
+      "custom": {
+        "label": "Acceso personalizado",
+        "description": "Acceso global completo, restringido a los cuadernos seleccionados abajo con permisos de lectura/escritura individuales."
+      }
     },
     "loadingTokens": "Cargando tokens...",
     "emptyTokens": "No hay tokens de API",
@@ -3922,6 +4009,51 @@ export const es = {
     "legacyTokenCannotCopy": "No se puede copiar el token antiguo",
     "legacyConfigCannotCopy": "No se puede copiar la configuración de MCP para tokens antiguos",
     "deleteToken": "Eliminar token",
+    "editToken": "Editar token",
+    "editTokenTitle": "Editar token «{{name}}»",
+    "notebookAccessTitle": "Acceso a cuadernos",
+    "notebookAccessAll": "Todos los cuadernos",
+    "notebookAccessSelected": "Cuadernos seleccionados",
+    "notebookAccessHint": "{{count}} cuadernos autorizados (incluidos subcuadernos)",
+    "notebookAccessEmpty": "Aún no hay cuadernos en este espacio de trabajo.",
+    "notebookAccessAllDescription": "Este token puede acceder a todos los cuadernos del espacio de trabajo.",
+    "notebookAccessSummary": "Cuadernos: {{notebooks}}",
+    "notebookRead": "Lectura",
+    "notebookWrite": "Escritura",
+    "notebookBulkSelect": "Seleccionar todo",
+    "notebookBulkSelectDescription": "Añadir todos los cuadernos a la lista blanca.",
+    "notebookBulkClear": "Borrar",
+    "notebookBulkClearDescription": "Vaciar la lista blanca (sin acceso).",
+    "notebookInherited": "heredado",
+    "notebookAccessLevelTitle": "Acceso de la lista blanca",
+    "notebookAccessLevelDescription": "Un nivel se aplica a toda la lista blanca; los cuadernos no marcados (incluidos los nuevos) son invisibles.",
+    "notebookAccessLevelSummary": "Nivel: {{access}}",
+    "notebookAccessLevel": {
+      "read": {
+        "label": "Solo lectura",
+        "description": "Los cuadernos de la lista blanca son de solo lectura."
+      },
+
+      "write": {
+        "label": "Lectura/escritura",
+        "description": "Los cuadernos de la lista blanca se pueden leer y escribir."
+      }
+
+    },
+    "notebookDefaultAccess": {
+      "none": {
+        "label": "Sin acceso",
+        "description": "Los cuadernos sin concesión (incluidos los nuevos) no son visibles ni editables."
+      },
+      "read": {
+        "label": "Solo lectura",
+        "description": "Los cuadernos sin concesión (incluidos los nuevos) solo se pueden leer."
+      },
+      "write": {
+        "label": "Lectura/escritura",
+        "description": "Los cuadernos sin concesión (incluidos los nuevos) se pueden leer y escribir."
+      }
+    },
     "description": "Autoriza al Web Clipper, servicios de MCP y agentes de IA a acceder a tus notas.",
     "namePlaceholder": "Nombre del token (p. ej., Chrome Clipper o Claude Desktop)",
     "createToken": "Crear token",
@@ -3993,6 +4125,7 @@ export const es = {
     "descriptionPlaceholder": "Describe brevemente cuándo y cómo usar esta plantilla",
     "noteTitle": "Título predeterminado de la nota",
     "noteTitlePlaceholder": "p. ej., [Semanal] Nota sin título (dejar en blanco para usar el nombre de la plantilla)",
+    "titleVariablesHint": "Variables compatibles: {{date}}, {{date:YYYY/MM/DD}}, {{time}}, {{weekday}}, {{title}}, {{周次}}",
     "tags": "Etiquetas predefinidas",
     "tagsPlaceholder": "p. ej., trabajo, resumen (separadas por comas)",
     "content": "Contenido Markdown de la plantilla",
@@ -4265,7 +4398,6 @@ export const es = {
       "unsupported": "Actualizaciones no disponibles",
       "unsupportedHint": "La búsqueda de actualizaciones está disponible en compilaciones de lanzamiento instaladas, no en Expo Go ni en compilaciones de desarrollo.",
       "updateWithGooglePlay": "Actualizar con Google Play",
-      "whatsNewInVersion": "Novedades de EdgeEver {{version}}",
     },
     "workspace": {
       "diagramReadOnly": "Diagrama de solo lectura",

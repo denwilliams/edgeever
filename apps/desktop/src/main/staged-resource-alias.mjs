@@ -1,6 +1,7 @@
+import { createReadStream } from "node:fs";
 import { copyFile, mkdir, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { isSafeResourceId } from "./resource-url.mjs";
 
 export const uploadedResourceIdFromUrl = (value) => {
@@ -40,6 +41,50 @@ export const recordStagedResourceAlias = async (directory, id, uploadedUrl) => {
   return next;
 };
 
+export const recordStagedResourceUploadSession = async (directory, id, uploadSession) => {
+  const metadata = await readStagedResourceMetadata(directory, id);
+  let normalized = null;
+  if (uploadSession !== null && uploadSession !== undefined) {
+    if (
+      typeof uploadSession !== "object"
+      || typeof uploadSession.uploadId !== "string"
+      || !uploadSession.uploadId.trim()
+      || typeof uploadSession.resourceId !== "string"
+      || !uploadSession.resourceId.trim()
+      || typeof uploadSession.uploadedBytes !== "number"
+      || !Number.isFinite(uploadSession.uploadedBytes)
+      || uploadSession.uploadedBytes < 0
+      || typeof uploadSession.byteSize !== "number"
+      || !Number.isFinite(uploadSession.byteSize)
+      || uploadSession.byteSize <= 0
+    ) {
+      throw new Error("Invalid staged resource upload session");
+    }
+    normalized = {
+      uploadId: uploadSession.uploadId.trim(),
+      resourceId: uploadSession.resourceId.trim(),
+      uploadedBytes: Math.min(uploadSession.uploadedBytes, uploadSession.byteSize),
+      byteSize: uploadSession.byteSize,
+    };
+  }
+  const next = normalized
+    ? { ...metadata, uploadSession: normalized }
+    : (() => {
+        const rest = { ...metadata };
+        delete rest.uploadSession;
+        return rest;
+      })();
+  const temporary = join(directory, `${id}.upload-pending.json`);
+  try {
+    await writeFile(temporary, JSON.stringify(next), { mode: 0o600 });
+    await rename(temporary, join(directory, `${id}.json`));
+  } catch (error) {
+    await rm(temporary, { force: true }).catch(() => {});
+    throw error;
+  }
+  return next;
+};
+
 export const cacheStagedResourceBytes = async (stagedDirectory, cacheDirectory, id, uploadedUrl) => {
   const resourceId = uploadedResourceIdFromUrl(uploadedUrl);
   if (!resourceId) throw new Error("Invalid uploaded resource URL");
@@ -48,8 +93,12 @@ export const cacheStagedResourceBytes = async (stagedDirectory, cacheDirectory, 
   const pendingPath = join(cacheDirectory, `${resourceId}.${randomUUID()}.pending`);
   try {
     await copyFile(join(stagedDirectory, `${id}.bin`), pendingPath);
+    const { size } = await stat(pendingPath);
+    if (size !== metadata.size) throw new Error("Staged resource cache size mismatch");
+    const hash = createHash("sha256");
+    for await (const chunk of createReadStream(pendingPath)) hash.update(chunk);
     await rename(pendingPath, join(cacheDirectory, `${resourceId}.bin`));
-    await writeFile(join(cacheDirectory, `${resourceId}.json`), JSON.stringify({ contentType: metadata.type }), { mode: 0o600 });
+    await writeFile(join(cacheDirectory, `${resourceId}.json`), JSON.stringify({ contentType: metadata.type, byteSize: size, sha256: hash.digest("hex") }), { mode: 0o600 });
   } catch (error) {
     await rm(pendingPath, { force: true }).catch(() => {});
     throw error;
@@ -60,7 +109,12 @@ export const cacheStagedResourceBytes = async (stagedDirectory, cacheDirectory, 
 export const listStagedResourceMetadata = async (directory) => {
   const names = await readdir(directory).catch(() => []);
   const result = [];
-  for (const name of names.filter((value) => value.endsWith(".json") && !value.endsWith(".pending.json") && !value.endsWith(".alias-pending.json"))) {
+  for (const name of names.filter((value) => (
+    value.endsWith(".json")
+    && !value.endsWith(".pending.json")
+    && !value.endsWith(".alias-pending.json")
+    && !value.endsWith(".upload-pending.json")
+  ))) {
     const id = name.slice(0, -5);
     try { result.push(await readStagedResourceMetadata(directory, id)); } catch {}
   }

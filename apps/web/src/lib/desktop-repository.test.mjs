@@ -381,7 +381,7 @@ describe("desktop repository bridge", () => {
   test("announces queue changes after every local mutation", async () => {
     const ok = () => ({ ok: true });
     const handlers = Object.fromEntries([
-      "notebook.create", "notebook.update", "notebook.delete", "notebook.restore", "template.create", "template.update", "template.delete",
+      "notebook.create", "notebook.update", "notebook.delete", "notebook.trash", "notebook.restore", "template.create", "template.update", "template.delete",
       "tag.rename", "tag.delete", "memo.moveBatch", "memo.deleteBatch", "memo.emptyTrash", "memo.pinBatch", "memo.delete",
     ].map((method) => [method, ok]));
     handlers["memo.restore"] = () => ({ memo: { id: "memo-1" } });
@@ -390,6 +390,7 @@ describe("desktop repository bridge", () => {
       await repository.createNotebook({ name: "A" });
       await repository.updateNotebook("nb-1", { name: "B" });
       await repository.deleteNotebook("nb-1");
+      await repository.trashNotebook("nb-1");
       await repository.restoreNotebook("nb-1");
       await repository.createTemplate({ name: "T" });
       await repository.updateTemplate("tpl-1", { name: "U" });
@@ -402,9 +403,10 @@ describe("desktop repository bridge", () => {
       await repository.pinMemos({ memoIds: ["m"], isPinned: true });
       await repository.deleteMemo("memo-1");
       expect(await repository.restoreMemo("memo-1")).toEqual({ memo: { id: "memo-1" }, queued: true });
-      expect(events).toHaveLength(15);
+      expect(events).toHaveLength(16);
       expect(new Set(events)).toEqual(new Set(["edgeever:sync-queue-changed"]));
       expect(calls.find((call) => call.method === "notebook.update").params).toEqual({ notebookId: "nb-1", name: "B" });
+      expect(calls.find((call) => call.method === "notebook.trash").params).toEqual({ notebookId: "nb-1" });
       expect(calls.find((call) => call.method === "template.update").params).toEqual({ templateId: "tpl-1", name: "U" });
       expect(calls.find((call) => call.method === "memo.delete").params).toEqual({ memoId: "memo-1", permanent: false });
     });
@@ -473,6 +475,23 @@ describe("desktop repository templates", () => {
       expect(calls.filter((call) => call.method === "memo.create")).toHaveLength(1);
     });
   });
+
+  test("renders template title placeholders when creating a memo from a cached desktop template", async () => {
+    await withSidecar({
+      "template.list": () => ({
+        templates: [{
+          ...desktopTemplate("tpl-vars"),
+          name: "每日反思",
+          title: "{{date:YYYY/MM/DD}} {{title}} {{unknown}}",
+        }],
+      }),
+      "memo.create": (params) => ({ memo: { id: "memo-vars", ...params } }),
+    }, async ({ stubApi }) => {
+      stubApi({ listTemplates: async () => ({ templates: [] }) });
+      const { memo } = await createDesktopRepository().useTemplate("tpl-vars", "nb-1", "zh-CN", "Asia/Shanghai");
+      expect(memo.title).toMatch(/^\d{4}\/\d{2}\/\d{2} 每日反思 \{\{unknown\}\}$/);
+    });
+  });
 });
 
 describe("desktop repository resources", () => {
@@ -491,6 +510,42 @@ describe("desktop repository resources", () => {
       stubApi({ getResourceResponse: async (url, init) => { urls.push([url, init]); return new Response("bytes"); } });
       expect(await (await createDesktopRepository().readResource("res/1")).text()).toBe("bytes");
       expect(urls).toEqual([["/api/v1/resources/res%2F1/blob", { cache: "no-store" }]]);
+    });
+  });
+
+  test("prefers the native desktop resource cache when available and falls back on error", async () => {
+    await withSidecar({}, async ({ stubApi }) => {
+      const previousRead = window.edgeeverDesktop.readResource;
+      const requested = [];
+      let apiHits = 0;
+      stubApi({
+        getResourceResponse: async () => {
+          apiHits += 1;
+          return new Response("remote-bytes", { headers: { "content-type": "application/json" } });
+        },
+      });
+      try {
+        window.edgeeverDesktop.readResource = async (id) => {
+          requested.push(id);
+          return {
+            type: "application/vnd.excalidraw+json",
+            bytes: new TextEncoder().encode('{"type":"excalidraw"}'),
+          };
+        };
+        const cachedBlob = await createDesktopRepository().readResource("res_wb_1");
+        expect(cachedBlob.type).toBe("application/vnd.excalidraw+json");
+        expect(await cachedBlob.text()).toBe('{"type":"excalidraw"}');
+        expect(requested).toEqual(["res_wb_1"]);
+        expect(apiHits).toBe(0);
+
+        window.edgeeverDesktop.readResource = async () => {
+          throw new Error("cache unavailable");
+        };
+        expect(await (await createDesktopRepository().readResource("res_wb_2")).text()).toBe("remote-bytes");
+        expect(apiHits).toBe(1);
+      } finally {
+        window.edgeeverDesktop.readResource = previousRead;
+      }
     });
   });
 
@@ -585,14 +640,76 @@ describe("desktop repository notes", () => {
     });
   });
 
-  test("merges notes in the sidecar and shows resource links through the desktop protocol", async () => {
+  test("stores a gallery for an offline merge and opens it with desktop resource URLs", async () => {
+    const sources = ["a", "b"].map((id) => {
+      const src = `/api/v1/resources/res_${id}/blob`;
+      return {
+        id, revision: 1, contentHash: `hash-${id}`, contentMarkdown: `![${id}](${src})`,
+        contentJson: { type: "doc", content: [{ type: "image", attrs: { src, alt: id } }] },
+      };
+    });
+    let stored;
     await withSidecar({
-      "memo.merge": () => ({ memo: { id: "memo-merged", contentJson: { type: "doc", content: [{ type: "image", attrs: { src: "/api/v1/resources/res-1/blob" } }] }, contentMarkdown: "![a](/api/v1/resources/res-1/blob)" } }),
+      "memo.get": ({ memoId }) => ({ memo: sources.find((memo) => memo.id === memoId) ?? stored }),
+      "memo.merge": ({ preparedContent }) => {
+        const { sources: snapshots, ...body } = preparedContent;
+        expect(snapshots).toEqual(sources.map(({ id, revision, contentHash }) => ({ id, revision, contentHash })));
+        expect(body.contentMarkdown).not.toContain("edgeever:merge-divider");
+        expect(body.contentJson.content[0].content.map((image) => image.attrs.src))
+          .toEqual(["/api/v1/resources/res_a/blob", "/api/v1/resources/res_b/blob"]);
+        stored = { id: "memo-merged", mergeSourceCount: 2, ...body };
+        return { memo: stored };
+      },
     }, async ({ events }) => {
-      const { memo } = await createDesktopRepository().mergeMemos({ memoIds: ["a", "b"] });
-      expect(memo.contentJson.content[0].attrs.src).toBe("edgeever-resource://resource/res-1");
-      expect(memo.contentMarkdown).toBe("![a](edgeever-resource://resource/res-1)");
+      const repository = createDesktopRepository();
+      const merged = await repository.mergeMemos({ memoIds: ["a", "b"] });
+      const reopened = await repository.getMemo(merged.memo.id);
+      for (const { memo } of [merged, reopened]) {
+        expect(memo.contentJson.content.map((node) => node.type)).toEqual(["edgeeverImageGallery"]);
+        expect(memo.contentJson.content[0].content.map((image) => image.attrs.src))
+          .toEqual(["edgeever-resource://resource/res_a", "edgeever-resource://resource/res_b"]);
+      }
       expect(events).toEqual(["edgeever:sync-queue-changed"]);
+    }, { online: false });
+  });
+
+  test("reopens an older pending merge with both images and its divider", async () => {
+    const imageLines = ["first", "second"].map((id) => `![${id}.webp](/api/v1/resources/res_${id}/blob)`);
+    const stored = {
+      id: "memo_local_merged",
+      mergeSourceCount: 2,
+      contentMarkdown: imageLines.join("\n\n<!-- edgeever:merge-divider -->\n\n---\n\n"),
+      contentJson: {
+        type: "doc",
+        content: [
+          { type: "paragraph", content: [{ type: "text", text: imageLines[0] }] },
+          { type: "edgeeverMergeDivider" },
+          { type: "paragraph", content: [{ type: "text", text: imageLines[1] }] },
+        ],
+      },
+    };
+    await withSidecar({ "memo.get": () => ({ memo: stored }) }, async () => {
+      const { memo } = await createDesktopRepository().getMemo(stored.id);
+      expect(memo.contentJson.content.map((node) => node.type)).toEqual(["image", "edgeeverMergeDivider", "image"]);
+      expect(memo.contentJson.content.filter((node) => node.type === "image").map((node) => node.attrs.src))
+        .toEqual(["edgeever-resource://resource/res_first", "edgeever-resource://resource/res_second"]);
+    }, { online: false });
+
+    // A real rich document with different Markdown must keep its image attributes.
+    const rich = {
+      ...stored,
+      contentJson: {
+        type: "doc",
+        content: [
+          { type: "image", attrs: { src: "/api/v1/resources/res_first/blob", width: 35 } },
+          ...stored.contentJson.content.slice(1),
+        ],
+      },
+    };
+    await withSidecar({ "memo.get": () => ({ memo: rich }) }, async () => {
+      const { memo } = await createDesktopRepository().getMemo(rich.id);
+      expect(memo.contentJson.content[0].attrs).toEqual({ src: "edgeever-resource://resource/res_first", width: 35 });
+      expect(memo.contentJson.content[2]).toEqual(rich.contentJson.content[2]);
     });
   });
 

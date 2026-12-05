@@ -14,7 +14,8 @@ const prepareEnml = (source: string, resources: readonly ImportResource[]) => {
     const style = node.getAttribute("style") ?? "";
     if (/(?:^|;)\s*--en-chs\s*:/i.test(style) && /(?:^|;)\s*display\s*:\s*none\s*(?:;|$)/i.test(style)) {
       node.remove();
-    } else if (hasStyleFlag(node, "--en-codeblock")) {
+    } else if (hasStyleFlag(node, "--?en-codeblock")) {
+      // Evernote 10 writes --en-codeblock; older clients wrote -en-codeblock.
       const pre = document.createElement("pre");
       const code = document.createElement("code");
       code.textContent = Array.from(node.childNodes, line => line.textContent ?? "").join("\n");
@@ -45,6 +46,12 @@ const prepareEnml = (source: string, resources: readonly ImportResource[]) => {
   for (const node of Array.from(root.querySelectorAll("en-media"))) {
     const hash = node.getAttribute("hash") || "missing";
     const label = (node.getAttribute("alt") || resources.find(resource => resource.hash === hash)?.filename || "Attachment").replace(/[\r\n]+/g, " ");
+    if (!resources.some(resource => resource.hash === hash)) {
+      const placeholder = document.createElement("div");
+      placeholder.textContent = `[Attachment not imported: ${label} (${hash})]`;
+      node.parentNode!.replaceChild(placeholder, node);
+      continue;
+    }
     const image = node.getAttribute("type")?.startsWith("image/");
     const media = document.createElement(image ? "img" : "a");
     media.setAttribute(image ? "src" : "href", `evernote-resource:${hash}`);

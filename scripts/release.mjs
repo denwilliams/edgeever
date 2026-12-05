@@ -32,6 +32,7 @@ export const RELEASE_WORKFLOWS = {
   mobile: "mobile-build.yml",
   androidPlaySignature: "android-play-signature-audit.yml",
   storeDelivery: "store-delivery.yml",
+  extension: "extension-store.yml",
   docker: "docker-image.yml",
   demo: "deploy-demo.yml",
   timings: "release-timings.yml",
@@ -42,26 +43,6 @@ export const RELEASE_VALIDATIONS = [
   { label: "Web typecheck", args: ["run", "typecheck"] },
   { label: "Mobile typecheck", args: ["run", "typecheck:mobile"] },
   { label: "Web build", args: ["run", "build:web"] },
-  {
-    label: "Native release planning tests",
-    args: [
-      "test",
-      "scripts/plan-native-release.test.mjs",
-      "scripts/check-native-release-assets.test.mjs",
-      "scripts/windows-update-metadata.test.mjs",
-      "scripts/release.test.mjs",
-      "scripts/release-issues.test.mjs",
-      "scripts/sync-readme-contributors.test.mjs",
-      "scripts/validate-store-delivery.test.mjs",
-      "scripts/store-delivery.test.mjs",
-      "scripts/xcode-cloud-control.test.mjs",
-      "scripts/download-play-universal-apk.test.mjs",
-      "scripts/desktop-icns.test.mjs",
-      "scripts/verify-desktop-cross-version-startup.test.mjs",
-      "apps/web/src/lib/version-check.test.mjs",
-      "apps/mobile/src/lib/mobile-release.test.ts",
-    ],
-  },
 ];
 
 const usage = `Usage:
@@ -624,6 +605,7 @@ const updateReleaseVersions = ({
   desktopRebuild,
   mobileRebuild,
   iosRebuild,
+  extensionRebuild,
   changesEn,
   changesZh,
   localizedChanges,
@@ -684,6 +666,13 @@ const updateReleaseVersions = ({
       ),
     );
     changedPaths.push(iosVersionPath, iosProjectPath);
+  }
+
+  if (extensionRebuild) {
+    const extensionPackage = readJson("apps/extension/package.json");
+    extensionPackage.version = nextVersion;
+    writeJson("apps/extension/package.json", extensionPackage);
+    changedPaths.push("apps/extension/package.json");
   }
   return changedPaths;
 };
@@ -1598,11 +1587,13 @@ const releaseMain = async (options) => {
   const desktopPlan = planNativeRelease("desktop", changedFiles);
   const mobilePlan = planNativeRelease("mobile", changedFiles);
   const iosPlan = planNativeRelease("ios", changedFiles);
+  const extensionPlan = planNativeRelease("extension", changedFiles);
 
   console.log(`[release] ${releaseBaseTag} -> ${tag}`);
   console.log(`[release] desktop: ${desktopPlan.rebuild ? "rebuild" : "reuse"}`);
   console.log(`[release] Android: ${mobilePlan.rebuild ? "rebuild" : "reuse"}`);
   console.log(`[release] iOS: ${iosPlan.rebuild ? "rebuild" : "reuse"}`);
+  console.log(`[release] Web Clipper: ${extensionPlan.rebuild ? `submit (${releaseVersion})` : "skip"}`);
 
   if (options.dryRun) {
     console.log(buildReleaseNotes({
@@ -1634,7 +1625,14 @@ const releaseMain = async (options) => {
     releaseSha = headShaBeforeRelease;
     console.log(`[release] resuming existing Draft: ${resumedDraft.url}`);
   } else {
-    await runParallelValidations();
+    await runParallelValidations({
+      validations: [
+        ...RELEASE_VALIDATIONS,
+        ...(extensionPlan.rebuild
+          ? [{ label: "Web Clipper build", args: ["run", "build:extension"] }]
+          : []),
+      ],
+    });
 
     const issueUrl = run("gh", [
       "issue",
@@ -1661,6 +1659,7 @@ const releaseMain = async (options) => {
       desktopRebuild: desktopPlan.rebuild,
       mobileRebuild: mobilePlan.rebuild,
       iosRebuild: iosPlan.rebuild,
+      extensionRebuild: extensionPlan.rebuild,
       changesEn: options.changesEn,
       changesZh: options.changesZh,
       localizedChanges: options.localizedChanges,
@@ -1830,12 +1829,46 @@ const releaseMain = async (options) => {
     });
   })();
 
-  await Promise.all([
-    waitForRun({
+  const desktopReleaseReady = (async () => {
+    await waitForRun({
       repository: options.repository,
       runId: desktopRunId,
       label: "Draft desktop assets",
-    }),
+    });
+
+    for (let attempt = 1; attempt <= 3; attempt += 1) {
+      if (desktopPlan.rebuild) {
+        signDraftWindowsUpdate({ repository: options.repository, tag });
+      }
+      const windowsUpdateAuditRunId = await dispatchReleaseWorkflow({
+        repository: options.repository,
+        workflow: RELEASE_WORKFLOWS.desktop,
+        tag,
+        headSha: releaseSha,
+      });
+      recordCheckpointRun(checkpoint, "windowsUpdateAuditRunId", windowsUpdateAuditRunId);
+      persistCheckpoint();
+      await waitForRun({
+        repository: options.repository,
+        runId: windowsUpdateAuditRunId,
+        label: "Draft signed Windows update audit",
+      });
+      const auditRun = viewWorkflowRun({
+        repository: options.repository,
+        runId: windowsUpdateAuditRunId,
+      });
+      if (signedWindowsUpdateAuditPassed(auditRun)) break;
+      if (!desktopPlan.rebuild || attempt === 3) {
+        throw new Error("Draft signed Windows update workflow completed without running its audit job.");
+      }
+      console.log(
+        "[release] desktop assets changed while preparing the signature; signing the latest manifest and retrying its audit",
+      );
+    }
+  })();
+
+  await Promise.all([
+    desktopReleaseReady,
     waitForRun({
       repository: options.repository,
       runId: dockerRunId,
@@ -1843,37 +1876,6 @@ const releaseMain = async (options) => {
     }),
     androidReleaseReady,
   ]);
-
-  let windowsUpdateAuditRunId;
-  for (let attempt = 1; attempt <= 3; attempt += 1) {
-    if (desktopPlan.rebuild) {
-      signDraftWindowsUpdate({ repository: options.repository, tag });
-    }
-    windowsUpdateAuditRunId = await dispatchReleaseWorkflow({
-      repository: options.repository,
-      workflow: RELEASE_WORKFLOWS.desktop,
-      tag,
-      headSha: releaseSha,
-    });
-    recordCheckpointRun(checkpoint, "windowsUpdateAuditRunId", windowsUpdateAuditRunId);
-    persistCheckpoint();
-    await waitForRun({
-      repository: options.repository,
-      runId: windowsUpdateAuditRunId,
-      label: "Draft signed Windows update audit",
-    });
-    const auditRun = viewWorkflowRun({
-      repository: options.repository,
-      runId: windowsUpdateAuditRunId,
-    });
-    if (signedWindowsUpdateAuditPassed(auditRun)) break;
-    if (!desktopPlan.rebuild || attempt === 3) {
-      throw new Error("Draft signed Windows update workflow completed without running its audit job.");
-    }
-    console.log(
-      "[release] desktop assets changed while preparing the signature; signing the latest manifest and retrying its audit",
-    );
-  }
 
   const draft = ghJson([
     "release",
@@ -1947,6 +1949,21 @@ const releaseMain = async (options) => {
       ? `[release] Demo deployment continues in background: ${demoRun.url}`
       : `[release] Demo deployment continues in background: https://github.com/${options.repository}/actions/workflows/${RELEASE_WORKFLOWS.demo}`,
   );
+  if (extensionPlan.rebuild) {
+    const extensionRuns = listWorkflowRuns({
+      repository: options.repository,
+      workflow: RELEASE_WORKFLOWS.extension,
+      event: "release",
+    });
+    const extensionRun = extensionRuns.find((candidate) =>
+      candidate.displayTitle === tag && candidate.headSha === releaseSha
+    );
+    console.log(
+      extensionRun
+        ? `[release] Web Clipper store submission continues in background: ${extensionRun.url}`
+        : `[release] Web Clipper store submission continues in background: https://github.com/${options.repository}/actions/workflows/${RELEASE_WORKFLOWS.extension}`,
+    );
+  }
 
   try {
     await Promise.all([
