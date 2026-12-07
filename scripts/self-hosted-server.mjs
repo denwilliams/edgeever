@@ -8,12 +8,12 @@ import { fileURLToPath } from "node:url";
 import { hasBootstrapCredential } from "../apps/api/src/auth-bootstrap.ts";
 import { isUnauthenticatedAccessEnabled } from "../apps/api/src/auth-state.ts";
 import { isEdgeEverAppPath } from "../apps/api/src/app-paths.ts";
+import { isDemoModeEnabled } from "../apps/api/src/demo-mode.ts";
 import { fetchEdgeEverApp } from "../apps/api/src/index.ts";
 import { isNotebookSitePagePath, renderNotebookSitePage } from "../apps/api/src/notebook-site-page.ts";
 import { isPublicMemoSharePagePath, renderPublicMemoSharePage } from "../apps/api/src/share-page.ts";
 import { nodePublicFetch } from "../apps/api/src/node-public-network.ts";
 import { createSelfHostedStorageAdapter } from "../apps/api/src/self-hosted-storage-adapter.ts";
-import { createNodeConnectorRegistry } from "../packages/connectors/src/node.ts";
 import { resolveSelfHostedConfig } from "./self-hosted-config.mjs";
 import { createSelfHostedPosterRenderEvents } from "./self-hosted-poster-render-events.mjs";
 import { ensureSelfHostedCredentialSecrets, loadSelfHostedEnvironment } from "./self-hosted-secrets.mjs";
@@ -90,7 +90,6 @@ const storage = config.storageBackend === "s3"
 const env = {
   storage,
   publicNetworkFetch: nodePublicFetch,
-  connectorRegistry: createNodeConnectorRegistry(),
   EDGE_EVER_AUTH_USERNAME: runtimeEnvironment.EDGE_EVER_AUTH_USERNAME ?? "admin",
   EDGE_EVER_RUNTIME: "self-hosted-bun",
   EDGE_EVER_CONTAINER_IMAGE: runtimeEnvironment.EDGE_EVER_CONTAINER_IMAGE,
@@ -133,11 +132,12 @@ const server = Bun.serve({
   async fetch(request, server) {
     const pathname = new URL(request.url).pathname;
     const loadAppShell = () => serveSelfHostedStatic(new Request(new URL("/index.html", request.url)), webDirectory);
+    const demoMode = isDemoModeEnabled(env.EDGE_EVER_DEMO_MODE);
     if (isNotebookSitePagePath(pathname)) {
-      return renderNotebookSitePage(request, storage.db, loadAppShell);
+      return renderNotebookSitePage(request, storage.db, loadAppShell, { demoMode });
     }
     if (isPublicMemoSharePagePath(pathname)) {
-      const page = await renderPublicMemoSharePage(request, storage.db, loadAppShell, readSharedMemoMarkdown);
+      const page = await renderPublicMemoSharePage(request, storage.db, loadAppShell, readSharedMemoMarkdown, { demoMode });
       if (page) return page;
     }
     if (isEdgeEverAppPath(pathname)) {
