@@ -1,7 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
+import { readGlobalsCss } from "../styles/read-globals-css.mjs";
 
-const source = readFileSync(new URL("./NotebookPane.tsx", import.meta.url), "utf8");
+const source = [
+  readFileSync(new URL("./notebook-pane/SidebarPrimitives.tsx", import.meta.url), "utf8"),
+  readFileSync(new URL("./notebook-pane/SyncStatusBar.tsx", import.meta.url), "utf8"),
+  readFileSync(new URL("./NotebookPane.tsx", import.meta.url), "utf8"),
+].join("\n");
 
 test("keeps proactive AI out of primary navigation", () => {
   const primaryNav = source.split('aria-label={t("notebookPane.entries")}>')[1]?.split("</nav>")[0];
@@ -10,10 +15,12 @@ test("keeps proactive AI out of primary navigation", () => {
   expect(primaryNav).toContain('t("demo.resetButton")');
   expect(primaryNav).not.toContain('label={t("companion.navTitle")}');
   expect(primaryNav).not.toContain("onClick={onOpenCompanion}");
+  expect(primaryNav).not.toContain('label={t("todoReminders.navTitle")}');
+  expect(primaryNav).toContain("pluginSnapshot.sidebarItems.map");
 });
 
 test("keeps the desktop create-note control compact with one neutral outline", () => {
-  const css = readFileSync(new URL("../styles/globals.css", import.meta.url), "utf8");
+  const css = readGlobalsCss();
 
   expect(source).toContain('rounded-xl border border-slate-200/90');
   expect(source).toContain('className="group flex h-10 max-w-[calc(100%-2.25rem)]');
@@ -48,22 +55,54 @@ test("keeps the desktop sync status bar and sidebar chrome compact and folds tem
   expect(source).not.toContain('className="mb-2 space-y-1"');
 });
 
-test("lists diagram, whiteboard, template, and import entries in the create menu without beta badges", () => {
-  const createTypeMenu = source.split("const CreateMemoTypeItems")[1]?.split("const getSyncStatusLabel")[0];
-  const diagramSection = createTypeMenu?.split('onCreateMemo("infographic")')[0];
-  const workspace = readFileSync(new URL("./WorkspaceApp.tsx", import.meta.url), "utf8");
+test("groups create-menu entries consistently across desktop and mobile without beta badges", () => {
+  const createTypeMenu = readFileSync(new URL("./CreateMemoTypeItems.tsx", import.meta.url), "utf8");
+  const mobileChrome = readFileSync(new URL("./WorkspaceMobileChrome.tsx", import.meta.url), "utf8");
+  const memoCard = readFileSync(new URL("./MemoCard.tsx", import.meta.url), "utf8");
+  const workspace = [
+    readFileSync(new URL("./WorkspaceApp.tsx", import.meta.url), "utf8"),
+    readFileSync(new URL("./workspace/WorkspaceSidebarAndList.tsx", import.meta.url), "utf8"),
+  ].join("\n");
 
-  expect(createTypeMenu).toContain('onCreateMemo()');
-  expect(createTypeMenu).toContain('onCreateMemo("mind-map")');
-  expect(createTypeMenu).toContain('onCreateMemo("flowchart")');
-  expect(createTypeMenu).toContain('onCreateMemo("architecture")');
-  expect(createTypeMenu).toContain('onCreateMemo("whiteboard")');
-  expect(createTypeMenu).toContain('onCreateMemo("table")');
-  expect(createTypeMenu).toContain('t("templates.useTemplate")');
+  expect(source).toContain('import { CreateMemoTypeItems } from "./CreateMemoTypeItems";');
+  expect(source).toContain("<CreateMemoTypeItems");
+  expect(mobileChrome).toContain('import { CreateMemoTypeItems } from "./CreateMemoTypeItems";');
+  expect(mobileChrome).toContain("<CreateMemoTypeItems onCreateMemo={onCreateMemo} />");
+
+  const docsGroupIndex = createTypeMenu.indexOf('t("diagram.createGroups.docsAndData")');
+  const diagramsGroupIndex = createTypeMenu.indexOf('t("diagram.createGroups.diagramsAndWhiteboard")');
+  const visualsGroupIndex = createTypeMenu.indexOf('t("diagram.createGroups.visuals")');
+  const templatesIndex = createTypeMenu.indexOf('t("templates.useTemplate")');
+
+  expect(docsGroupIndex).toBeGreaterThan(-1);
+  expect(diagramsGroupIndex).toBeGreaterThan(docsGroupIndex);
+  expect(visualsGroupIndex).toBeGreaterThan(diagramsGroupIndex);
+  expect(templatesIndex).toBeGreaterThan(visualsGroupIndex);
+
+  expect(createTypeMenu.indexOf("onCreateMemo()")).toBeGreaterThan(docsGroupIndex);
+  expect(createTypeMenu.indexOf('onCreateMemo("table")')).toBeGreaterThan(createTypeMenu.indexOf("onCreateMemo()"));
+  expect(createTypeMenu.indexOf('onCreateMemo("table")')).toBeLessThan(diagramsGroupIndex);
+
+  expect(createTypeMenu.indexOf('onCreateMemo("mind-map")')).toBeGreaterThan(diagramsGroupIndex);
+  expect(createTypeMenu.indexOf('onCreateMemo("flowchart")')).toBeGreaterThan(createTypeMenu.indexOf('onCreateMemo("mind-map")'));
+  expect(createTypeMenu.indexOf('onCreateMemo("architecture")')).toBeGreaterThan(createTypeMenu.indexOf('onCreateMemo("flowchart")'));
+  expect(createTypeMenu.indexOf('onCreateMemo("whiteboard")')).toBeGreaterThan(createTypeMenu.indexOf('onCreateMemo("architecture")'));
+  expect(createTypeMenu.indexOf('onCreateMemo("whiteboard")')).toBeLessThan(visualsGroupIndex);
+
+  expect(createTypeMenu.indexOf('onCreateMemo("infographic")')).toBeGreaterThan(visualsGroupIndex);
+  expect(createTypeMenu.indexOf('onCreateMemo("poster")')).toBeGreaterThan(createTypeMenu.indexOf('onCreateMemo("infographic")'));
+  expect(createTypeMenu.indexOf('onCreateMemo("poster")')).toBeLessThan(templatesIndex);
+
+  const posterItem = createTypeMenu.split('onCreateMemo("poster")')[1]?.split("</DropdownMenuItem>")[0] ?? "";
+  expect(posterItem).toContain("<ImageIcon");
+  expect(posterItem).not.toContain("<FileText");
+  expect(memoCard).toContain("<ImageIcon");
+  expect(memoCard).not.toContain("FileText");
+
   expect(createTypeMenu).toContain('t("noteImport.importNotes")');
   expect(createTypeMenu).toContain("onSelect={onOpenImport}");
-  expect(workspace).toContain("onOpenImport={() => noteImport.open(");
-  expect(diagramSection).not.toContain("DiagramBetaBadge");
+  expect(workspace).toContain("onOpenImport={() => runtime.noteImport.open(");
+  expect(createTypeMenu).not.toContain("DiagramBetaBadge");
   expect(createTypeMenu).not.toContain("Beta");
 });
 
@@ -97,8 +136,11 @@ describe("NotebookPane sidebar collapse", () => {
   });
 
   test("wires the desktop workspace grid to a collapsed notebook column", () => {
-    const workspace = readFileSync(new URL("./WorkspaceApp.tsx", import.meta.url), "utf8");
-    const css = readFileSync(new URL("../styles/globals.css", import.meta.url), "utf8");
+    const workspace = [
+      readFileSync(new URL("./WorkspaceApp.tsx", import.meta.url), "utf8"),
+      readFileSync(new URL("./workspace/WorkspaceSidebarAndList.tsx", import.meta.url), "utf8"),
+    ].join("\n");
+    const css = readGlobalsCss();
 
     expect(workspace).toContain("desktopNotebookSidebarCollapsed");
     expect(workspace).toContain("edgeever-workspace-grid--sidebar-collapsed");
@@ -210,5 +252,23 @@ describe("SidebarTrashShortcut", () => {
     expect(trashShortcut).toBeDefined();
     expect(trashShortcut).toContain('t("notebookPane.emptyTrash")');
     expect(trashShortcut).not.toContain("{!active && (");
+  });
+});
+
+describe("Shared-with-me sidebar visibility", () => {
+  test("hides the shared-with-me sidebar entry unless active shares exist or the shared view is open", () => {
+    const workspace = [
+      readFileSync(new URL("./WorkspaceApp.tsx", import.meta.url), "utf8"),
+      readFileSync(new URL("../hooks/useWorkspaceQueries.ts", import.meta.url), "utf8"),
+      readFileSync(new URL("../hooks/useWorkspaceRuntimeEffects.ts", import.meta.url), "utf8"),
+      readFileSync(new URL("./workspace/WorkspaceSidebarAndList.tsx", import.meta.url), "utf8"),
+    ].join("\n");
+
+    expect(workspace).toContain('queryKey: ["shared-with-me-summary", user?.id]');
+    expect(workspace).toContain("api.getSharedWithMeSummary()");
+    expect(workspace).toContain("error instanceof ApiRequestError && error.status === 404");
+    expect(workspace).toContain("Boolean(sharedWithMeSummaryQuery.data?.hasShared) || memoView === \"shared\"");
+    expect(workspace).toContain("showSharedWithMe={queries.showSharedWithMeEntry}");
+    expect(workspace).toContain('queryClient.invalidateQueries({ queryKey: ["shared-with-me-summary"] })');
   });
 });

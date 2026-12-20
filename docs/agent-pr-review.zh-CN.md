@@ -15,23 +15,24 @@
 
 自动批准仅限符合以下条件的外部 Fork PR 待批准 run，按两档白名单执行。
 
-- **通用前提**：PR 仍打开，目标为 `tianma-if/edgeever:main`。run 位于官方仓库，由 `pull_request` 触发，其 head 仓库、分支和 SHA 与当前 PR 一致（GitHub API 未返回关联 PR 时，用这三项唯一匹配官方仓库的打开 PR）。对应工作流及其引用的本地 Action 和可复用工作流未被 PR 修改，且 PR 作业只在 GitHub 托管 Runner 上以只读权限（`contents: read`）运行，无需 secrets 或受保护环境。条件无法确认时记录原因，留给维护者核查。
+- **通用前提**：PR 仍打开，目标为 `tianma-if/edgeever:main`。run 位于官方仓库，由 `pull_request` 触发，其 head 仓库、分支和 SHA 与当前 PR 一致（GitHub API 未返回关联 PR 时，用这三项唯一匹配官方仓库的打开 PR）。PR 作业只在 GitHub 托管 Runner 上以只读权限（`contents: read`）运行，无需 secrets 或受保护环境。对应工作流引用的本地 Action 和可复用工作流未被 PR 修改；若当前工作流文件本身被 PR 修改，仅限审阅 diff 确认只改动 `paths` / `paths-ignore` 等触发过滤条件（未改动 `permissions`、`runs-on`、`uses`、`run`、环境变量或检查步骤）时允许自动批准，否则留给维护者核查。条件无法确认时记录原因，留给维护者核查。
 - **一档（基础检查，满足通用前提即可批）**：`.github/workflows/test.yml`。
 - **二档（专项/重型检查，须额外满足门禁）**：`.github/workflows/extension-build.yml`、`.github/workflows/acp-cleanup.yml`、`.github/workflows/deploy-tools.yml`、`.github/workflows/browser-tests.yml`、`.github/workflows/desktop-backup-network.yml`、`.github/workflows/ios-build.yml`、`.github/workflows/docker-test.yml`。须同时满足：
   1. PR 非 Draft，且当前 head 的 `Test`（`.github/workflows/test.yml`）已通过（本次提交未触发 `Test` 时可直接进入下一项判断）。
-  2. PR 未修改任何 `.github/workflows/**`、`**/package.json`、`bun.lock`、`patches/**`、`Dockerfile`、`.dockerignore`、`compose.yaml`。
-  3. 巡检已先审阅当前 head diff，确认无恶意命令或可疑脚本。
+  2. 巡检已先审阅当前 head diff，确认无恶意命令、可疑脚本/安装钩子、异常外发/挖矿行为或绕过检查的改动；修改 `**/package.json`、`bun.lock`、`patches/**`、`Dockerfile`、`.dockerignore`、`compose.yaml` 或其他无关 workflow 文件不再直接阻止自动批准，纳入本项 diff 审阅核查。
 - **执行与汇报**：重新确认 head SHA 和待批准状态后，通过 `gh api --method POST "repos/tianma-if/edgeever/actions/runs/<run-id>/approve"` 逐个批准符合条件的 run，记录 run 链接、head SHA 和确认后的运行状态。若当前 head 仍有未批准工作流，在巡检汇报中说明跳过原因，明确维护者当前无需或需要手动审批。
 
 ## 评审边界
 
-执行待审代码须在当前工作区之外。修改作者代码须另行授权。
+- 执行待审代码（lint、测试、构建等）须使用 PR 巡检独占的本地验证 worktree（默认 `${XDG_CACHE_HOME:-~/.cache}/agent-patrol/<仓库目录>/pr-verify-worktree`，不可写时回退 `${TMPDIR:-/tmp}/agent-patrol/<仓库目录>/pr-verify-worktree`），禁止修改主工作区，也禁止复用或检出 Issue/重构巡检共用的写入 `worktree` 与 `workspace-write.lock`。
+- 每次检出待审提交前与本地验证结束后（含命令失败或上次中断遗留），须执行 `git reset --hard` 与 `git clean -fd` 清理构建/测试副产物（如自动刷新的预览图）并停留在分离头指针。修改作者代码须另行授权。
 
 ## 合并确认
 
 - 当前 head 达到可合并标准时，先在 PR 留言说明评审通过、等待确认，添加 `awaiting-merge-confirmation` 标签并核对已生效，再请维护者确认。留言和确认请求均附 head SHA、验证结果和已知基线失败。同一 head SHA 和结论各发一次。标签仅表示等待确认。
-- 每轮复核已贴标签的 PR。head 更新、base 变动使原结论需重验、出现合并阻塞项、转为 Draft 或关闭时，移除该标签并核对。复审通过后可重新添加。
+- 若代码评审、必需本地验证与核心 `Test` CI 均已通过且无合并冲突，仅剩专项 CI（如 `Browser tests`、`Test desktop backup network`）因 0 步未分配 Runner 取消已达跨轮 3 次自动重跑上限，不得无标签滞留在 `pending_ci`：直接按上条进入合并确认，在留言与确认请求中显式标注该项 CI 连续未获分配 Runner 的缺口、run 链接与重跑记录，贴 `awaiting-merge-confirmation` 并核对，交由维护者决定手动重跑或直接合并。
+- 每轮复核已贴标签的 PR。head 更新、base 变动使原结论需重验、出现新的合并阻塞项（已按上条显式披露的 0 步未分配 Runner 缺口不重复触发去标签）、转为 Draft 或关闭时，移除该标签并核对。复审通过后可重新添加。
 
 ## 状态记录
 
-`prs.json` 分别记录扫描、评审和回复进度，保存 head/base SHA、已读和已发的评论及评审 ID、中文简要说明评论 ID、问题状态、待办、验证结果，以及可合并评论 ID、已核实的标签状态和确认请求对应的 SHA。
+`prs.json` 分别记录扫描、评审和回复进度，保存 head/base SHA、已读和已发的评论及评审 ID、中文简要说明评论 ID、问题状态、待办、验证结果、各 CI job 已用自动重跑次数，以及可合并评论 ID、已核实的标签状态和确认请求对应的 SHA。
